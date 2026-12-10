@@ -568,7 +568,7 @@ static int d64_readdir(d64* d64, dirent64* d) {
 }
 
 static int d64_update_link(d64* d64, char* name, int start_track, int start_sector, int link_to_num) {
-    dirent64 d;
+    dirent64 d = { 0 };
     int status;
     int line = 1;
 
@@ -958,7 +958,7 @@ int d64_write_file(d64* d64, char* path, int type, int add_dir, int interleave, 
                 printf("\n");
             break;
             case FILETYPE_BITFIRE:
-                printf("bitfire  | %-3d   | $%04x-$%04x | %-4d   | $%04x | TS:%02d/%02d | $%02x      | $%02x       | \"%s\"\n", bitfire_filenum, loadaddr, loadaddr + length, (length / 256) + 1, length, d64->track_link, d64->sector_link, d64->checksum, d64->sectpos, path);
+                printf("bitfire  | %-3d   | $%04x-$%04x | %-4d   | $%04x | TS:%02d/%02d | $%02x      | $%02x       | \"%s\"\n", bitfire_filenum, loadaddr, loadaddr + length, (length / 256) + 1, length, d64->track_link, d64->sector_link, d64->checksum, d64->sectpos & 255, path);
             break;
         }
     }
