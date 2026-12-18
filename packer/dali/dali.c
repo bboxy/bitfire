@@ -943,7 +943,7 @@ int main(int argc, char *argv[]) {
         }
     }
 
-    printf("dali v0.3.5 - a zx0-reencoder for bitfire by Tobias Bindhammer\n");
+    printf("dali v0.3.6 - a zx0-reencoder for bitfire by Tobias Bindhammer\n");
     printf("underlying zx0-packer salvador by Emmanuel Marty\n");
 
     if (argc <= 2 && show_version) exit(0);
@@ -968,7 +968,7 @@ int main(int argc, char *argv[]) {
                         "  --relocate-end [num]        Relocate packed data so it ends at desired address [num] (resulting file can't de decompressed inplace!)\n"
                         "  --relocate-origin [num]     Set load-address of source file/selected chunk to [num] prior to compression. If used on bin-files, load-address and depack-target is prepended on output.\n"
                         "  --relocate-sfx [num]        Set load-address sfx-packed file to [num], basic header will then be omitted.\n"
-                        "  --stub [data]               Replace standard basic stub with own version, hex encoded, for e.g. 0b0800009e32303631000000.\n"
+                        "  --stub [hexdata]            Replace standard basic stub with own version, hex encoded, for e.g. 0b0800009e32303631000000.\n"
                         "  --exit-on-warn              Exit on warnings like they happen when crossing the i/o-range.\n"
                         "  -h, --help                  Show this help page.\n"
                         "  -V, --version               Show version info and exit.\n"
