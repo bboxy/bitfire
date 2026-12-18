@@ -508,12 +508,14 @@ void write_reencoded_stream(ctx* ctx) {
                 fprintf(stderr, "Error: Cannot write output file %s\n", ctx->output_name);
                 exit(1);
             }
-            sfx_code_start += 12;
-            sfx_code_size -= 12;
-            dali_data_end_addr -= dali_stub_size;
-            dali_sfx_src_addr -= dali_stub_size;
-            dali_data_end_addr += ctx->sfx_stub_size;
-            dali_sfx_src_addr += ctx->sfx_stub_size;
+
+            /* write out less bytes on sfx code */
+            sfx_code_start += dali_stub_size;
+            sfx_code_size -= dali_stub_size;
+
+            /* adopt data pointers to new size */
+            dali_data_end_addr += (ctx->sfx_stub_size - dali_stub_size);
+            dali_sfx_src_addr += (ctx->sfx_stub_size - dali_stub_size);
         }
 
         /* setup jmp target after decompression */
