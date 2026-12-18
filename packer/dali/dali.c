@@ -77,8 +77,32 @@ typedef struct ctx {
     int sfx_effect;
     int lz_bits;
 
+    unsigned char* sfx_stub;
+    int sfx_stub_size;
+
     int exit_on_warn;
 } ctx;
+
+static unsigned char read_hex(char *arg, int pos) {
+    char num[3] = { 0 };
+    unsigned char number = 0;
+    if (arg != NULL && pos < strlen(arg) - 1) {
+        num[0] = arg[pos + 0];
+        num[1] = arg[pos + 1];
+        number = strtoul(num, NULL, 16);
+    }
+    return number;
+}
+
+static int hex_to_code(char* arg, unsigned char* code) {
+    int a, b;
+    b = 0;
+    for (a = 0; a < strlen(arg); a += 2) {
+        code[b] = read_hex(arg, a);
+        b++;
+    }
+    return b;
+}
 
 static int read_number(char* arg, char* argname, int limit) {
     int number;
@@ -474,6 +498,24 @@ void write_reencoded_stream(ctx* ctx) {
             sfx_code[dali_data_end + 4] = dali_max_mem >> 8;
         }
 
+        /* write out load address */
+        fputc(dali_load_addr & 255, fp);
+        fputc(dali_load_addr >> 8, fp);
+
+        /* write out individual basic stub */
+        if (ctx->sfx_stub_size > 0) {
+            if (fwrite(ctx->sfx_stub, sizeof(char), ctx->sfx_stub_size, fp) != ctx->sfx_stub_size) {
+                fprintf(stderr, "Error: Cannot write output file %s\n", ctx->output_name);
+                exit(1);
+            }
+            sfx_code_start += 12;
+            sfx_code_size -= 12;
+            dali_data_end_addr -= dali_stub_size;
+            dali_sfx_src_addr -= dali_stub_size;
+            dali_data_end_addr += ctx->sfx_stub_size;
+            dali_sfx_src_addr += ctx->sfx_stub_size;
+        }
+
         /* setup jmp target after decompression */
         sfx_code[dali_sfx_addr + 0] = ctx->sfx_addr & 0xff;
         sfx_code[dali_sfx_addr + 1] = ctx->sfx_addr >> 8;
@@ -512,14 +554,10 @@ void write_reencoded_stream(ctx* ctx) {
 
         printf("original: $%04x-$%04x ($%04x) 100%%\n", (int)ctx->cbm_orig_addr, (int)ctx->cbm_orig_addr + (int)ctx->unpacked_size, (int)ctx->unpacked_size);
 
-        /* write out load address */
-        fputc(dali_load_addr & 255, fp);
-        fputc(dali_load_addr >> 8, fp);
-
         /* write out sfx code  */
         if (fwrite(sfx_code_start, sizeof(char), sfx_code_size, fp) != sfx_code_size) {
             fprintf(stderr, "Error: Cannot write output file %s\n", ctx->output_name);
-             exit(1);
+            exit(1);
         }
         printf("packed:   $%04x-$%04x ($%04x) %3.2f%%\n", dali_load_addr, dali_load_addr + (int)sfx_size + (int)ctx->packed_index, (int)sfx_size + (int)ctx->packed_index, ((float)(ctx->packed_index + (int)sfx_size) / (float)(ctx->unpacked_size) * 100.0));
     /* or standard compressed */
@@ -889,6 +927,10 @@ int main(int argc, char *argv[]) {
             } else if (!strcmp(argv[i], "-o")) {
                 i++;
                 ctx.output_name = argv[i];
+            } else if (!strcmp(argv[i], "--stub")) {
+                ctx.sfx_stub = (unsigned char*)malloc((strlen(argv[i + 1]) / 2) * sizeof(unsigned char));
+                ctx.sfx_stub_size = hex_to_code(argv[i + 1], ctx.sfx_stub);
+                i++;
             } else {
                 fprintf(stderr, "Error: Unknown option %s\n", argv[i]);
                 exit(1);
@@ -926,6 +968,7 @@ int main(int argc, char *argv[]) {
                         "  --relocate-end [num]        Relocate packed data so it ends at desired address [num] (resulting file can't de decompressed inplace!)\n"
                         "  --relocate-origin [num]     Set load-address of source file/selected chunk to [num] prior to compression. If used on bin-files, load-address and depack-target is prepended on output.\n"
                         "  --relocate-sfx [num]        Set load-address sfx-packed file to [num], basic header will then be omitted.\n"
+                        "  --stub [data]               Replace standard basic stub with own version, hex encoded, for e.g. 0b0800009e32303631000000.\n"
                         "  --exit-on-warn              Exit on warnings like they happen when crossing the i/o-range.\n"
                         "  -h, --help                  Show this help page.\n"
                         "  -V, --version               Show version info and exit.\n"
@@ -961,7 +1004,6 @@ int main(int argc, char *argv[]) {
     if (!ctx.sfx && ctx.sfx_cli) {
         fprintf(stderr, "Info: No sfx, ignoring --cli option\n");
     }
-
     if (ctx.input_name == NULL) {
         fprintf(stderr, "Error: No input-filename given\n");
         exit(1);
